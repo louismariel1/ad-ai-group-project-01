@@ -34,6 +34,8 @@ class TrainingMetrics:
         self.peak_cuda_memory_bytes: int | None = None
         self.total_parameters: int | None = None
         self.trainable_parameters: int | None = None
+        self.early_stopped: bool = False
+        self.stopped_epoch: int | None = None
         self.fig = None
         self.plot_axes = None
 
@@ -75,6 +77,8 @@ class TrainingMetrics:
             "peak_cuda_memory_bytes": self.peak_cuda_memory_bytes,
             "total_parameters": self.total_parameters,
             "trainable_parameters": self.trainable_parameters,
+            "early_stopped": self.early_stopped,
+            "stopped_epoch": self.stopped_epoch,
         }
 
     @classmethod
@@ -91,6 +95,8 @@ class TrainingMetrics:
         metrics.peak_cuda_memory_bytes = payload.get("peak_cuda_memory_bytes")
         metrics.total_parameters = payload.get("total_parameters")
         metrics.trainable_parameters = payload.get("trainable_parameters")
+        metrics.early_stopped = bool(payload.get("early_stopped", False))
+        metrics.stopped_epoch = payload.get("stopped_epoch")
         return metrics
 
     def plot(

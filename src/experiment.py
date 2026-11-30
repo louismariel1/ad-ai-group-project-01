@@ -78,6 +78,9 @@ def adapt_teacher(
         device=device,
         title=f"Teacher {kind} fine-tune",
         curve_path=FIGURES_DIR / "teachers" / f"teacher_{kind}_curve.png",
+        early_stopping_enabled=cfg["early_stopping"]["enabled"],
+        early_stopping_patience=cfg["early_stopping"]["patience"],
+        early_stopping_min_delta=cfg["early_stopping"]["min_delta"],
     )
     save_checkpoint(
         model,
@@ -86,7 +89,9 @@ def adapt_teacher(
         training_info={
             "kind": kind,
             "best_val_acc": metrics.best_val_acc,
-            "epochs": epochs,
+            "epochs": metrics.stopped_epoch or epochs,
+            "configured_epochs": epochs,
+            "early_stopped": metrics.early_stopped,
             "seed": cfg["seed"],
             "training_time_seconds": metrics.training_time_seconds,
             "peak_cuda_memory_bytes": metrics.peak_cuda_memory_bytes,
@@ -176,6 +181,9 @@ def run_kd_pipeline(
         device=device,
         title=f"{rq} {name} ({kd_type})",
         curve_path=FIGURES_DIR / rq / f"{name}_curve.png",
+        early_stopping_enabled=cfg["early_stopping"]["enabled"],
+        early_stopping_patience=cfg["early_stopping"]["patience"],
+        early_stopping_min_delta=cfg["early_stopping"]["min_delta"],
     )
     test_loss, test_acc = evaluate_model(student, test_loader, torch.nn.CrossEntropyLoss(), device)
     save_checkpoint(
@@ -188,7 +196,9 @@ def run_kd_pipeline(
             "kd_type": kd_type,
             "test_acc": test_acc,
             "seed": cfg["seed"],
-            "epochs": epochs,
+            "epochs": metrics.stopped_epoch or epochs,
+            "configured_epochs": epochs,
+            "early_stopped": metrics.early_stopped,
             "training_time_seconds": metrics.training_time_seconds,
             "peak_cuda_memory_bytes": metrics.peak_cuda_memory_bytes,
             "total_parameters": metrics.total_parameters,

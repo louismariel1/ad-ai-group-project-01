@@ -50,6 +50,9 @@ def main() -> None:
         device=device,
         title="SSL rotation teacher",
         curve_path=FIGURES_DIR / "ssl" / "teacher_ssl_curve.png",
+        early_stopping_enabled=cfg["early_stopping"]["enabled"],
+        early_stopping_patience=cfg["early_stopping"]["patience"],
+        early_stopping_min_delta=cfg["early_stopping"]["min_delta"],
     )
     backbone = model[0]
     save_checkpoint(
@@ -58,7 +61,9 @@ def main() -> None:
         config=cfg,
         training_info={
             "pretext": cfg["ssl_pretext"],
-            "epochs": epochs,
+            "epochs": metrics.stopped_epoch or epochs,
+            "configured_epochs": epochs,
+            "early_stopped": metrics.early_stopped,
             "seed": cfg["seed"],
             "best_val_acc": metrics.best_val_acc,
             "training_time_seconds": metrics.training_time_seconds,

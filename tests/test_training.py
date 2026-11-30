@@ -69,11 +69,34 @@ class TrainingTests(unittest.TestCase):
             kd_alpha=0.5,
             feature_weight=1.0,
             device=torch.device("cpu"),
+            early_stopping_enabled=True,
         )
 
         self.assertEqual(len(metrics.val_acc), 1)
         self.assertIsNotNone(metrics.training_time_seconds)
         self.assertTrue(all(not parameter.requires_grad for parameter in teacher.parameters()))
+
+    def test_supervised_training_supports_early_stopping(self):
+        inputs = torch.tensor([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [-1.0, 0.0]])
+        labels = torch.tensor([0, 1, 0, 1])
+        loader = DataLoader(TensorDataset(inputs, labels), batch_size=2, shuffle=False)
+        model = nn.Linear(2, 2)
+
+        metrics = train_supervised(
+            model,
+            loader,
+            loader,
+            epochs=5,
+            lr=0.01,
+            device=torch.device("cpu"),
+            early_stopping_enabled=True,
+            early_stopping_patience=1,
+            early_stopping_min_delta=0.001,
+        )
+
+        self.assertTrue(metrics.early_stopped)
+        self.assertEqual(metrics.stopped_epoch, 2)
+        self.assertLessEqual(len(metrics.val_acc), 5)
 
     def test_evaluation_rejects_empty_loader(self):
         loader = DataLoader(TensorDataset(torch.empty(0, 2), torch.empty(0, dtype=torch.long)))

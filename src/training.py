@@ -64,6 +64,9 @@ def train_supervised(
     device: torch.device,
     title: str = "",
     curve_path: Path | None = None,
+    early_stopping_enabled: bool = False,
+    early_stopping_patience: int = 5,
+    early_stopping_min_delta: float = 0.001,
 ) -> TrainingMetrics:
     if epochs <= 0:
         raise ValueError("epochs must be a positive integer.")
@@ -74,6 +77,8 @@ def train_supervised(
     started_at = _start_measurement(device)
     best_val_acc = float("-inf")
     best_state_dict = None
+    epochs_without_improvement = 0
+    early_stopping_best_val_acc = float("-inf")
 
     for epoch in range(epochs):
         model.train()
@@ -93,6 +98,21 @@ def train_supervised(
                 name: value.detach().cpu().clone()
                 for name, value in model.state_dict().items()
             }
+        if early_stopping_enabled:
+            if val_acc > early_stopping_best_val_acc + early_stopping_min_delta:
+                early_stopping_best_val_acc = val_acc
+                epochs_without_improvement = 0
+            else:
+                epochs_without_improvement += 1
+            if epochs_without_improvement >= early_stopping_patience:
+                metrics.early_stopped = True
+                metrics.stopped_epoch = epoch + 1
+                print(
+                    f"Early stopping at epoch {epoch + 1}: no validation accuracy "
+                    f"improvement above {early_stopping_min_delta:.4f} for "
+                    f"{early_stopping_patience} epochs"
+                )
+                break
         tr_loss, va_loss = metrics.epoch_loss
         tr_acc, va_acc = metrics.epoch_acc
         print(f"epoch {epoch + 1:>3}/{epochs} | loss {tr_loss:.3f}/{va_loss:.3f} | acc {tr_acc:.1%}/{va_acc:.1%}")
@@ -120,6 +140,9 @@ def train_distillation(
     device: torch.device,
     title: str = "",
     curve_path: Path | None = None,
+    early_stopping_enabled: bool = False,
+    early_stopping_patience: int = 5,
+    early_stopping_min_delta: float = 0.001,
 ) -> TrainingMetrics:
     if epochs <= 0:
         raise ValueError("epochs must be a positive integer.")
@@ -135,6 +158,8 @@ def train_distillation(
     started_at = _start_measurement(device)
     best_val_acc = float("-inf")
     best_state_dict = None
+    epochs_without_improvement = 0
+    early_stopping_best_val_acc = float("-inf")
 
     for epoch in range(epochs):
         student.train()
@@ -163,6 +188,21 @@ def train_distillation(
                 name: value.detach().cpu().clone()
                 for name, value in student.state_dict().items()
             }
+        if early_stopping_enabled:
+            if val_acc > early_stopping_best_val_acc + early_stopping_min_delta:
+                early_stopping_best_val_acc = val_acc
+                epochs_without_improvement = 0
+            else:
+                epochs_without_improvement += 1
+            if epochs_without_improvement >= early_stopping_patience:
+                metrics.early_stopped = True
+                metrics.stopped_epoch = epoch + 1
+                print(
+                    f"Early stopping at epoch {epoch + 1}: no validation accuracy "
+                    f"improvement above {early_stopping_min_delta:.4f} for "
+                    f"{early_stopping_patience} epochs"
+                )
+                break
         tr_loss, va_loss = metrics.epoch_loss
         tr_acc, va_acc = metrics.epoch_acc
         print(f"epoch {epoch + 1:>3}/{epochs} | loss {tr_loss:.3f}/{va_loss:.3f} | acc {tr_acc:.1%}/{va_acc:.1%}")

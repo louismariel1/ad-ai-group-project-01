@@ -28,20 +28,25 @@
     "normalize_std": [0.2, 0.2, 0.2]
   },
   "lora": {
-    "rank": 8,
-    "alpha": 16,
+    "rank": 16,
+    "alpha": 32,
     "dropout": 0.2
   },
   "training": {
-    "ssl_epochs": 20,
+    "ssl_epochs": 100,
     "ssl_batch_size": 128,
-    "teacher_epochs": 20,
-    "student_epochs": 20,
+    "teacher_epochs": 100,
+    "student_epochs": 100,
     "batch_size": 64,
     "lr": 0.001,
     "kd_temperature": 4.0,
     "kd_alpha": 0.5,
     "feature_kd_weight": 1.0
+  },
+  "early_stopping": {
+    "enabled": true,
+    "patience": 10,
+    "min_delta": 0.001
   },
   "checkpoint_format": "state_dict_plus_metadata",
   "research_questions": ["RQ1", "RQ2", "RQ3"]

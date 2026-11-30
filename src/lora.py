@@ -84,8 +84,9 @@ def collect_lora_layers(model: nn.Module) -> list[LoraLayer]:
 
 def freeze_non_lora(model: nn.Module) -> None:
     for name, param in model.named_parameters():
-        if ".A" not in name and ".B" not in name:
-            param.requires_grad = False
+        is_lora_parameter = name.endswith((".A", ".B"))
+        is_classifier_head = isinstance(model, ClassificationModel) and name.startswith("head.")
+        param.requires_grad = is_lora_parameter or is_classifier_head
 
 
 def apply_lora_from_config(model: nn.Module, cfg: dict, freeze_base: bool = True) -> nn.Module:
